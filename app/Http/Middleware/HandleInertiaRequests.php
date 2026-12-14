@@ -40,6 +40,12 @@ class HandleInertiaRequests extends Middleware
             'name' => config('app.name'),
             'auth' => [
                 'user' => $request->user(),
+                'roles' => $request->user()?->getRoleNames() ?? [],
+                'can' => collect(['crear posts', 'editar posts', 'eliminar posts', 'ver usuarios'])
+                    ->mapWithKeys(fn (string $permiso) => [$permiso => (bool) $request->user()?->can($permiso)]),
+            ],
+            'flash' => [
+                'success' => $request->session()->get('success'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

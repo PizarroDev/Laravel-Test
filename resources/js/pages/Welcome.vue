@@ -24,12 +24,12 @@ import { register } from '@/routes';
                     Dashboard
                 </Link>
                 <template v-else>
-                    <Link
-                        :href="login()"
+                    <a
+                        :href="login().url"
                         class="inline-block rounded-sm border border-transparent px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#19140035] dark:text-[#EDEDEC] dark:hover:border-[#3E3E3A]"
                     >
-                        Log in
-                    </Link>
+                        Iniciar sesión
+                    </a>
                     <Link
                         :href="register()"
                         class="inline-block rounded-sm border border-[#19140035] px-5 py-1.5 text-sm leading-normal text-[#1b1b18] hover:border-[#1915014a] dark:border-[#3E3E3A] dark:text-[#EDEDEC] dark:hover:border-[#62605b]"

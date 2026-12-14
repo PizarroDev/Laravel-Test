@@ -14,7 +14,7 @@ test('users can authenticate using the login screen', function () {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+        'name' => $user->name,
         'password' => 'password',
     ]);
 
@@ -33,7 +33,7 @@ test('users with two factor enabled are redirected to two factor challenge', fun
     $user = User::factory()->withTwoFactor()->create();
 
     $response = $this->post(route('login'), [
-        'email' => $user->email,
+        'name' => $user->name,
         'password' => 'password',
     ]);
 
@@ -45,10 +45,39 @@ test('users with two factor enabled are redirected to two factor challenge', fun
 test('users can not authenticate with invalid password', function () {
     $user = User::factory()->create();
 
-    $this->post(route('login.store'), [
-        'email' => $user->email,
+    $response = $this->from(route('login'))->post(route('login.store'), [
+        'name' => $user->name,
         'password' => 'wrong-password',
     ]);
+
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHasErrors(['credenciales' => 'El usuario o la contraseña ingresados son incorrectos.']);
+    $response->assertSessionDoesntHaveErrors(['name', 'password']);
+    $response->assertSessionHasInput('name', $user->name);
+    $response->assertSessionMissing('_old_input.password');
+    $this->assertGuest();
+});
+
+test('the login page shows a general alert and keeps the name after a failed attempt', function () {
+    $user = User::factory()->create(['name' => 'maria']);
+
+    $this->from(route('login'))
+        ->followingRedirects()
+        ->post(route('login.store'), [
+            'name' => $user->name,
+            'password' => 'wrong-password',
+        ])
+        ->assertOk()
+        ->assertSee('role="alert"', false)
+        ->assertSee('El usuario o la contraseña ingresados son incorrectos.')
+        ->assertSee('value="maria"', false)
+        ->assertDontSee('aria-invalid="true"', false)
+        ->assertSee('¿Olvidaste tu contraseña?');
+});
+
+test('login fields are required', function () {
+    $this->post(route('login.store'), [])
+        ->assertSessionHasErrors(['name', 'password']);
 
     $this->assertGuest();
 });
@@ -58,20 +87,63 @@ test('users can logout', function () {
 
     $response = $this->actingAs($user)->post(route('logout'));
 
-    $response->assertRedirect(route('home'));
+    $response->assertRedirect(route('login'));
 
     $this->assertGuest();
 });
 
-test('users are rate limited', function () {
-    $user = User::factory()->create();
+test('users are locked out for 10 seconds after too many failed attempts', function () {
+    $user = User::factory()->create(['name' => 'maria']);
 
-    RateLimiter::increment(md5('login'.implode('|', [$user->email, '127.0.0.1'])), amount: 5);
+    foreach (range(1, 4) as $attempt) {
+        $this->from(route('login'))->post(route('login.store'), [
+            'name' => $user->name,
+            'password' => 'wrong-password',
+        ])->assertSessionHasErrors('credenciales');
+    }
 
-    $response = $this->post(route('login.store'), [
-        'email' => $user->email,
+    $response = $this->from(route('login'))->post(route('login.store'), [
+        'name' => $user->name,
         'password' => 'wrong-password',
     ]);
 
-    $response->assertTooManyRequests();
+    $response->assertRedirect(route('login'));
+    $response->assertSessionHas('lockout_seconds', 10);
+    $response->assertSessionHasErrors(['lockout' => 'Demasiados intentos fallidos. Espera 10 segundos para volver a intentarlo.']);
+    $response->assertSessionHasInput('name', 'maria');
+    $this->assertGuest();
+});
+
+test('locked out users stay on the login page even with valid credentials', function () {
+    $user = User::factory()->create(['name' => 'maria']);
+
+    RateLimiter::hit('maria|127.0.0.1:lockout', 10);
+
+    $this->from(route('login'))
+        ->followingRedirects()
+        ->post(route('login.store'), [
+            'name' => $user->name,
+            'password' => 'password',
+        ])
+        ->assertOk()
+        ->assertSee('data-lockout-alert', false)
+        ->assertSee('data-lockout-seconds="', false)
+        ->assertSee('value="maria"', false);
+
+    $this->assertGuest();
+});
+
+test('users can login again once the lockout expires', function () {
+    $user = User::factory()->create(['name' => 'maria']);
+
+    RateLimiter::hit('maria|127.0.0.1:lockout', 10);
+
+    $this->travel(11)->seconds();
+
+    $this->post(route('login.store'), [
+        'name' => $user->name,
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticated();
 });

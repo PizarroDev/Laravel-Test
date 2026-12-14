@@ -7,41 +7,84 @@ use App\Http\Requests\StorePostRequest;
 use App\Http\Requests\UpdatePostRequest;
 use App\Models\Post;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Routing\Controllers\HasMiddleware;
+use Illuminate\Routing\Controllers\Middleware;
+use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
-use Inertia\Response;
+use Spatie\Permission\Middleware\PermissionMiddleware;
 
-class PostController extends Controller
+class PostController extends Controller implements HasMiddleware
 {
-    public function index(): Response
+    public static function middleware(): array
     {
-        return Inertia::render('posts/Index', [
-            'posts' => Post::latest('id')->get(['id', 'nombre', 'descripcion', 'created_at']),
-        ]);
-    }
-
-    public function create(): Response
-    {
-        return Inertia::render('posts/Create');
+        return [
+            new Middleware(PermissionMiddleware::using('crear posts'), only: ['store']),
+            new Middleware(PermissionMiddleware::using('editar posts'), only: ['update']),
+            new Middleware(PermissionMiddleware::using('eliminar posts'), only: ['destroyMany']),
+        ];
     }
 
     public function store(StorePostRequest $request): RedirectResponse
     {
-        Post::create($request->validated());
+        $datos = $request->safe()->only(['nombre', 'descripcion']);
 
-        return to_route('posts.create');
+        if ($request->hasFile('image')) {
+            $datos['image_path'] = $request->file('image')->store('posts', 'public');
+        }
+
+        $request->user()->posts()->create($datos);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Post creado.']);
+
+        return $this->volverAlDashboard($request);
     }
 
     public function update(UpdatePostRequest $request, Post $post): RedirectResponse
     {
-        $post->update($request->validated());
+        Gate::authorize('update-post', $post);
 
-        return to_route('posts.index');
+        $datos = $request->safe()->only(['nombre', 'descripcion']);
+
+        if ($request->hasFile('image')) {
+            $post->eliminarImagen();
+            $datos['image_path'] = $request->file('image')->store('posts', 'public');
+        } elseif ($request->boolean('remove_image')) {
+            $post->eliminarImagen();
+            $datos['image_path'] = null;
+        }
+
+        $post->update($datos);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => 'Post actualizado.']);
+
+        return $this->volverAlDashboard($request);
     }
 
     public function destroyMany(DestroyPostsRequest $request): RedirectResponse
     {
-        Post::whereIn('id', $request->validated('ids'))->delete();
+        $posts = Post::whereIn('id', $request->validated('ids'))->get();
 
-        return to_route('posts.index');
+        foreach ($posts as $post) {
+            Gate::authorize('delete-post', $post);
+        }
+
+        Post::whereKey($posts->modelKeys())->delete();
+
+        $posts->each->eliminarImagen();
+
+        $cantidad = $posts->count();
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $cantidad === 1 ? 'Post eliminado.' : "{$cantidad} posts eliminados.",
+        ]);
+
+        return $this->volverAlDashboard($request);
+    }
+
+    private function volverAlDashboard(Request $request): RedirectResponse
+    {
+        return to_route($request->user()->isAdmin() ? 'dashboard.posts' : 'dashboard');
     }
 }

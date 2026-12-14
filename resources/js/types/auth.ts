@@ -1,7 +1,7 @@
 export type User = {
     id: number;
     name: string;
-    email: string;
+    email: string | null;
     avatar?: string;
     email_verified_at: string | null;
     two_factor_enabled?: boolean;
@@ -10,8 +10,12 @@ export type User = {
     [key: string]: unknown;
 };
 
+export type Permiso = 'crear posts' | 'editar posts' | 'eliminar posts' | 'ver usuarios';
+
 export type Auth = {
     user: User;
+    roles: string[];
+    can: Record<Permiso, boolean>;
 };
 
 export type Passkey = {

@@ -2,9 +2,12 @@
 
 namespace App\Providers;
 
+use App\Models\Post;
+use App\Models\User;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -24,6 +27,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureGates();
+    }
+
+    protected function configureGates(): void
+    {
+        Gate::define('view-post', fn (User $user, Post $post): bool => $user->id === $post->user_id);
+        Gate::define('update-post', fn (User $user, Post $post): bool => $user->id === $post->user_id);
+        Gate::define('delete-post', fn (User $user, Post $post): bool => $user->id === $post->user_id);
+        Gate::define('admin', fn (User $user): bool => $user->isAdmin());
+        Gate::define('delete-user', fn (User $user, User $target): bool => $user->isAdmin() && $user->id !== $target->id);
     }
 
     /**

@@ -1,10 +1,20 @@
 <?php
 
-namespace App\Concerns;
+namespace App\Http\Requests;
 
-trait PostValidationRules
+use Illuminate\Foundation\Http\FormRequest;
+
+class PostRequest extends FormRequest
 {
-    protected function postRules(): array
+    public function authorize(): bool
+    {
+        return true;
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
+    public function rules(): array
     {
         return [
             'nombre' => ['required', 'string', 'max:50'],
@@ -14,7 +24,10 @@ trait PostValidationRules
         ];
     }
 
-    protected function postMessages(): array
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
     {
         return [
             'nombre.required' => 'Debes ingresar un nombre para el post.',
@@ -28,7 +41,10 @@ trait PostValidationRules
         ];
     }
 
-    protected function postAttributes(): array
+    /**
+     * @return array<string, string>
+     */
+    public function attributes(): array
     {
         return [
             'nombre' => 'nombre',

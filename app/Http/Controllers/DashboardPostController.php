@@ -13,7 +13,7 @@ class DashboardPostController extends Controller
         abort_unless($request->user()->hasRole('user'), 403);
 
         return Inertia::render('dashboard/Posts', [
-            'posts' => $request->user()->posts()->latest('id')->get(['id', 'nombre', 'descripcion', 'image_path', 'created_at']),
+            'posts' => $request->user()->posts()->paraPanel()->get(),
         ]);
     }
 }

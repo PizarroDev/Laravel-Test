@@ -105,6 +105,11 @@ test('eliminar exige seleccionar al menos un post', function () {
         ->assertSessionHasErrors(['ids' => 'Debes seleccionar al menos un post.']);
 });
 
+test('eliminar acepta hasta 100 posts por petición', function () {
+    $this->delete(route('posts.destroy-many'), ['ids' => range(1, 101)])
+        ->assertSessionHasErrors(['ids' => 'Puedes eliminar hasta 100 posts a la vez.']);
+});
+
 test('no se puede editar el post de otro usuario', function () {
     $ajeno = Post::factory()->create(['nombre' => 'Original']);
 
@@ -146,7 +151,6 @@ test('los permisos se comparten con el frontend', function () {
             ->where('auth.can.crear posts', true)
             ->where('auth.can.editar posts', true)
             ->where('auth.can.eliminar posts', true)
-            ->where('auth.can.ver usuarios', false)
         );
 });
 

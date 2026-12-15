@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
 use Illuminate\Database\Seeder;
+use RuntimeException;
 
 class DatabaseSeeder extends Seeder
 {
@@ -12,10 +13,14 @@ class DatabaseSeeder extends Seeder
 
     public function run(): void
     {
+        // Usuarios de prueba con contraseñas conocidas: nunca en producción.
+        if (app()->isProduction()) {
+            throw new RuntimeException('DatabaseSeeder crea usuarios de prueba y no se puede correr en producción.');
+        }
+
         $this->call([
             RoleSeeder::class,
             UserSeeder::class,
-            AdminUserSeeder::class,
         ]);
 
         $posts = [

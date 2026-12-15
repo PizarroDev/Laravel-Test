@@ -17,16 +17,6 @@ class HandleInertiaRequests extends Middleware
     protected $rootView = 'app';
 
     /**
-     * Determines the current asset version.
-     *
-     * @see https://inertiajs.com/asset-versioning
-     */
-    public function version(Request $request): ?string
-    {
-        return parent::version($request);
-    }
-
-    /**
      * Define the props that are shared by default.
      *
      * @see https://inertiajs.com/shared-data
@@ -41,11 +31,8 @@ class HandleInertiaRequests extends Middleware
             'auth' => [
                 'user' => $request->user(),
                 'roles' => $request->user()?->getRoleNames() ?? [],
-                'can' => collect(['crear posts', 'editar posts', 'eliminar posts', 'ver usuarios'])
+                'can' => collect(['crear posts', 'editar posts', 'eliminar posts'])
                     ->mapWithKeys(fn (string $permiso) => [$permiso => (bool) $request->user()?->can($permiso)]),
-            ],
-            'flash' => [
-                'success' => $request->session()->get('success'),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
         ];

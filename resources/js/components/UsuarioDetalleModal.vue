@@ -65,7 +65,10 @@ watch(
 
         try {
             const respuesta = await fetch(showUser.url(id), {
-                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                headers: {
+                    Accept: 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest',
+                },
                 signal: controlador.signal,
             });
 
@@ -99,8 +102,13 @@ function alCambiarApertura(valor: boolean) {
     <Dialog :open="abierto" @update:open="alCambiarApertura">
         <DialogContent class="flex max-h-[85vh] flex-col sm:max-w-2xl">
             <DialogHeader>
-                <DialogTitle>{{ detalle?.name ?? 'Detalle del usuario' }}</DialogTitle>
-                <DialogDescription>Datos de la cuenta, roles, permisos y posts asociados.</DialogDescription>
+                <DialogTitle>{{
+                    detalle?.name ?? 'Detalle del usuario'
+                }}</DialogTitle>
+                <DialogDescription
+                    >Datos de la cuenta, roles, permisos y posts
+                    asociados.</DialogDescription
+                >
             </DialogHeader>
 
             <div class="-mx-6 min-h-0 flex-1 overflow-y-auto px-6">
@@ -108,31 +116,67 @@ function alCambiarApertura(valor: boolean) {
                     <Spinner class="size-6" />
                 </div>
 
-                <p v-else-if="error" class="py-6 text-center text-sm text-destructive">{{ error }}</p>
+                <p
+                    v-else-if="error"
+                    class="py-6 text-center text-sm text-destructive"
+                >
+                    {{ error }}
+                </p>
 
                 <div v-else-if="detalle" class="flex flex-col gap-6">
-                    <dl class="grid gap-3 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-8">
-                        <dt class="font-medium text-muted-foreground">Nombre</dt>
+                    <dl
+                        class="grid gap-3 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-8"
+                    >
+                        <dt class="font-medium text-muted-foreground">
+                            Nombre
+                        </dt>
                         <dd>{{ detalle.name }}</dd>
                         <dt class="font-medium text-muted-foreground">Email</dt>
                         <dd>{{ detalle.email ?? '—' }}</dd>
-                        <dt class="font-medium text-muted-foreground">Email verificado</dt>
+                        <dt class="font-medium text-muted-foreground">
+                            Email verificado
+                        </dt>
                         <dd>{{ formatearFecha(detalle.email_verified_at) }}</dd>
                         <dt class="font-medium text-muted-foreground">Roles</dt>
-                        <dd>{{ detalle.roles.length ? detalle.roles.map(etiquetaRol).join(', ') : 'Sin rol' }}</dd>
-                        <dt class="font-medium text-muted-foreground">Permisos</dt>
-                        <dd>{{ detalle.permisos.length ? detalle.permisos.join(', ') : 'Sin permisos' }}</dd>
-                        <dt class="font-medium text-muted-foreground">Fecha de registro</dt>
+                        <dd>
+                            {{
+                                detalle.roles.length
+                                    ? detalle.roles.map(etiquetaRol).join(', ')
+                                    : 'Sin rol'
+                            }}
+                        </dd>
+                        <dt class="font-medium text-muted-foreground">
+                            Permisos
+                        </dt>
+                        <dd>
+                            {{
+                                detalle.permisos.length
+                                    ? detalle.permisos.join(', ')
+                                    : 'Sin permisos'
+                            }}
+                        </dd>
+                        <dt class="font-medium text-muted-foreground">
+                            Fecha de registro
+                        </dt>
                         <dd>{{ formatearFecha(detalle.created_at) }}</dd>
-                        <dt class="font-medium text-muted-foreground">Última actualización</dt>
+                        <dt class="font-medium text-muted-foreground">
+                            Última actualización
+                        </dt>
                         <dd>{{ formatearFecha(detalle.updated_at) }}</dd>
-                        <dt class="font-medium text-muted-foreground">Cantidad de posts</dt>
+                        <dt class="font-medium text-muted-foreground">
+                            Cantidad de posts
+                        </dt>
                         <dd>{{ detalle.posts_count }}</dd>
                     </dl>
 
                     <section>
                         <h3 class="mb-3 text-sm font-semibold">Posts</h3>
-                        <p v-if="detalle.posts.length === 0" class="text-sm text-muted-foreground">Este usuario no tiene posts.</p>
+                        <p
+                            v-if="detalle.posts.length === 0"
+                            class="text-sm text-muted-foreground"
+                        >
+                            Este usuario no tiene posts.
+                        </p>
                         <ul v-else class="flex flex-col gap-3">
                             <li
                                 v-for="post in detalle.posts"
@@ -147,8 +191,16 @@ function alCambiarApertura(valor: boolean) {
                                 />
                                 <div class="min-w-0">
                                     <p class="font-medium">{{ post.nombre }}</p>
-                                    <p class="text-sm break-words text-muted-foreground">{{ post.descripcion }}</p>
-                                    <p class="mt-1 text-xs text-muted-foreground">{{ formatearFecha(post.created_at) }}</p>
+                                    <p
+                                        class="text-sm break-words text-muted-foreground"
+                                    >
+                                        {{ post.descripcion }}
+                                    </p>
+                                    <p
+                                        class="mt-1 text-xs text-muted-foreground"
+                                    >
+                                        {{ formatearFecha(post.created_at) }}
+                                    </p>
                                 </div>
                             </li>
                         </ul>

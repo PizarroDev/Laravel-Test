@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Admin\UserController as AdminUserController;
+use App\Http\Controllers\Api\PostController as ApiPostController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DashboardPostController;
@@ -18,11 +19,9 @@ Route::inertia('/hola', 'Hola')->name('hola');
 
 Route::middleware('auth')->group(function () {
     Route::post('logout', [LoginController::class, 'destroy'])->name('logout');
+    Route::get('api/post', [ApiPostController::class, 'index'])->name('api.posts.index');
     Route::delete('posts', [PostController::class, 'destroyMany'])->name('posts.destroy-many');
     Route::resource('posts', PostController::class)->only(['store', 'update']);
-});
-
-Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
     Route::get('dashboard/posts', DashboardPostController::class)->name('dashboard.posts');
 });

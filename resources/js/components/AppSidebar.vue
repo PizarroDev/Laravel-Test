@@ -1,9 +1,8 @@
 <script setup lang="ts">
 import { Link, usePage } from '@inertiajs/vue3';
-import { BookOpen, FileText, FolderGit2, LayoutGrid } from '@lucide/vue';
+import { FileText, LayoutGrid } from '@lucide/vue';
 import { computed } from 'vue';
 import AppLogo from '@/components/AppLogo.vue';
-import NavFooter from '@/components/NavFooter.vue';
 import NavMain from '@/components/NavMain.vue';
 import NavUser from '@/components/NavUser.vue';
 import {
@@ -21,7 +20,11 @@ import type { NavItem } from '@/types';
 
 const page = usePage();
 
-const adminConRolUsuario = computed(() => page.props.auth.roles.includes('admin') && page.props.auth.roles.includes('user'));
+const adminConRolUsuario = computed(
+    () =>
+        page.props.auth.roles.includes('admin') &&
+        page.props.auth.roles.includes('user'),
+);
 
 const mainNavItems = computed<NavItem[]>(() => [
     {
@@ -29,21 +32,10 @@ const mainNavItems = computed<NavItem[]>(() => [
         href: dashboard(),
         icon: LayoutGrid,
     },
-    ...(adminConRolUsuario.value ? [{ title: 'Posts', href: dashboardPosts(), icon: FileText }] : []),
+    ...(adminConRolUsuario.value
+        ? [{ title: 'Posts', href: dashboardPosts(), icon: FileText }]
+        : []),
 ]);
-
-const footerNavItems: NavItem[] = [
-    {
-        title: 'Repository',
-        href: 'https://github.com/laravel/vue-starter-kit',
-        icon: FolderGit2,
-    },
-    {
-        title: 'Documentation',
-        href: 'https://laravel.com/docs/starter-kits#vue',
-        icon: BookOpen,
-    },
-];
 </script>
 
 <template>
@@ -65,7 +57,6 @@ const footerNavItems: NavItem[] = [
         </SidebarContent>
 
         <SidebarFooter>
-            <NavFooter :items="footerNavItems" />
             <NavUser />
         </SidebarFooter>
     </Sidebar>

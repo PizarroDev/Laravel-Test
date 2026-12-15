@@ -2,12 +2,15 @@
 
 use App\Models\User;
 use Illuminate\Support\Facades\RateLimiter;
+use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Fortify\Features;
 
 test('login screen can be rendered', function () {
-    $response = $this->get(route('login'));
-
-    $response->assertOk();
+    $this->get(route('login'))
+        ->assertOk()
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/Login')
+            ->where('lockoutSeconds', 0));
 });
 
 test('users can authenticate using the login screen', function () {
@@ -58,7 +61,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('the login page shows a general alert and keeps the name after a failed attempt', function () {
+test('the login page shows a general alert after a failed attempt', function () {
     $user = User::factory()->create(['name' => 'maria']);
 
     $this->from(route('login'))
@@ -68,11 +71,11 @@ test('the login page shows a general alert and keeps the name after a failed att
             'password' => 'wrong-password',
         ])
         ->assertOk()
-        ->assertSee('role="alert"', false)
-        ->assertSee('El usuario o la contraseña ingresados son incorrectos.')
-        ->assertSee('value="maria"', false)
-        ->assertDontSee('aria-invalid="true"', false)
-        ->assertSee('¿Olvidaste tu contraseña?');
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/Login')
+            ->where('errors.credenciales', 'El usuario o la contraseña ingresados son incorrectos.')
+            ->missing('errors.name')
+            ->missing('errors.password'));
 });
 
 test('login fields are required', function () {
@@ -126,9 +129,9 @@ test('locked out users stay on the login page even with valid credentials', func
             'password' => 'password',
         ])
         ->assertOk()
-        ->assertSee('data-lockout-alert', false)
-        ->assertSee('data-lockout-seconds="', false)
-        ->assertSee('value="maria"', false);
+        ->assertInertia(fn (Assert $page) => $page
+            ->component('auth/Login')
+            ->where('lockoutSeconds', fn (int $segundos) => $segundos > 0));
 
     $this->assertGuest();
 });
@@ -146,4 +149,31 @@ test('users can login again once the lockout expires', function () {
     ])->assertRedirect(route('dashboard', absolute: false));
 
     $this->assertAuthenticated();
+});
+
+test('el nombre de usuario no distingue mayúsculas al iniciar sesión', function () {
+    User::factory()->create(['name' => 'maria']);
+
+    $this->post(route('login.store'), [
+        'name' => 'MARIA',
+        'password' => 'password',
+    ])->assertRedirect(route('dashboard', absolute: false));
+
+    $this->assertAuthenticated();
+});
+
+test('tras un bloqueo, el siguiente intento fallido vuelve a bloquear', function () {
+    $user = User::factory()->create(['name' => 'maria']);
+    $intentar = fn () => $this->from(route('login'))->post(route('login.store'), [
+        'name' => $user->name,
+        'password' => 'wrong-password',
+    ]);
+
+    foreach (range(1, 5) as $intento) {
+        $intentar();
+    }
+
+    $this->travel(11)->seconds();
+
+    $intentar()->assertSessionHas('lockout_seconds', 10);
 });

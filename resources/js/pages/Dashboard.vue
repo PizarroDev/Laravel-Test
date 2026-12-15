@@ -1,8 +1,18 @@
 <script setup lang="ts">
 import { Head, Link, router, usePage } from '@inertiajs/vue3';
-import { ChevronLeft, ChevronRight, Eye, LogOut, Search, Trash2 } from '@lucide/vue';
+import {
+    ChevronLeft,
+    ChevronRight,
+    Eye,
+    LogOut,
+    Search,
+    Trash2,
+} from '@lucide/vue';
 import { computed, ref, watch } from 'vue';
-import { destroy as destroyUser, updateRole } from '@/actions/App/Http/Controllers/Admin/UserController';
+import {
+    destroy as destroyUser,
+    updateRole,
+} from '@/actions/App/Http/Controllers/Admin/UserController';
 import MisPosts from '@/components/MisPosts.vue';
 import SelectorAsignacion from '@/components/SelectorAsignacion.vue';
 import UsuarioDetalleModal from '@/components/UsuarioDetalleModal.vue';
@@ -27,7 +37,6 @@ type Usuario = {
     name: string;
     email: string | null;
     roles: string[];
-    permisos: string[];
     created_at: string;
     es_actual: boolean;
     puede_eliminar: boolean;
@@ -47,13 +56,11 @@ const props = defineProps<{
     esAdmin: boolean;
     buscar: string;
     roles: string[];
-    permisos: string[];
     usuarios: Paginado<Usuario> | null;
 }>();
 
 const page = usePage();
 const user = computed(() => page.props.auth.user);
-const exito = computed(() => page.props.flash.success);
 
 function formatearFecha(fecha: string) {
     return new Date(fecha).toLocaleDateString('es');
@@ -74,12 +81,16 @@ let temporizadorBusqueda: ReturnType<typeof setTimeout> | undefined;
 watch(busqueda, (valor) => {
     clearTimeout(temporizadorBusqueda);
     temporizadorBusqueda = setTimeout(() => {
-        router.get(dashboard.url(), valor.trim() ? { buscar: valor.trim() } : {}, {
-            only: ['usuarios', 'buscar'],
-            preserveState: true,
-            preserveScroll: true,
-            replace: true,
-        });
+        router.get(
+            dashboard.url(),
+            valor.trim() ? { buscar: valor.trim() } : {},
+            {
+                only: ['usuarios', 'buscar'],
+                preserveState: true,
+                preserveScroll: true,
+                replace: true,
+            },
+        );
     }, 300);
 });
 
@@ -119,21 +130,31 @@ function descartarRoles(u: Usuario) {
 function hayCambios(u: Usuario) {
     const seleccionados = rolesSeleccionados(u);
 
-    return seleccionados.length !== u.roles.length || seleccionados.some((r) => !u.roles.includes(r));
+    return (
+        seleccionados.length !== u.roles.length ||
+        seleccionados.some((r) => !u.roles.includes(r))
+    );
 }
 
 function guardarRoles(u: Usuario) {
     delete erroresRoles.value[u.id];
 
-    router.patch(updateRole.url(u.id), { roles: rolesSeleccionados(u) }, {
-        preserveScroll: true,
-        onStart: () => (actualizandoRolesId.value = u.id),
-        onFinish: () => (actualizandoRolesId.value = null),
-        onSuccess: () => delete borradores.value[u.id],
-        onError: (errores) => {
-            erroresRoles.value[u.id] = errores.roles ?? Object.values(errores)[0] ?? 'No se pudieron actualizar los roles.';
+    router.patch(
+        updateRole.url(u.id),
+        { roles: rolesSeleccionados(u) },
+        {
+            preserveScroll: true,
+            onStart: () => (actualizandoRolesId.value = u.id),
+            onFinish: () => (actualizandoRolesId.value = null),
+            onSuccess: () => delete borradores.value[u.id],
+            onError: (errores) => {
+                erroresRoles.value[u.id] =
+                    errores.roles ??
+                    Object.values(errores)[0] ??
+                    'No se pudieron actualizar los roles.';
+            },
         },
-    });
+    );
 }
 
 const usuarioDetalleId = ref<number | null>(null);
@@ -172,13 +193,6 @@ function eliminarUsuario(u: Usuario) {
             </Button>
         </div>
 
-        <p
-            v-if="exito"
-            class="rounded-lg border border-green-600/30 bg-green-50 px-4 py-3 text-sm text-green-700 dark:bg-green-950 dark:text-green-300"
-        >
-            {{ exito }}
-        </p>
-
         <section
             v-if="esAdmin && usuarios"
             class="overflow-x-auto rounded-xl border border-sidebar-border/70 dark:border-sidebar-border"
@@ -186,24 +200,38 @@ function eliminarUsuario(u: Usuario) {
             <div class="flex flex-wrap items-center justify-between gap-4 p-4">
                 <h2 class="text-lg font-semibold">Usuarios</h2>
                 <div class="relative w-full sm:w-72">
-                    <Search class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-                    <Input v-model="busqueda" type="search" placeholder="Buscar por nombre o email" class="pl-9" aria-label="Buscar usuarios" />
+                    <Search
+                        class="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+                    />
+                    <Input
+                        v-model="busqueda"
+                        type="search"
+                        placeholder="Buscar por nombre o email"
+                        class="pl-9"
+                        aria-label="Buscar usuarios"
+                    />
                 </div>
             </div>
             <table class="w-full text-left text-sm">
-                <thead class="border-y border-sidebar-border/70 text-muted-foreground dark:border-sidebar-border">
+                <thead
+                    class="border-y border-sidebar-border/70 text-muted-foreground dark:border-sidebar-border"
+                >
                     <tr>
                         <th class="px-4 py-3 font-medium">Nombre</th>
                         <th class="px-4 py-3 font-medium">Email</th>
                         <th class="px-4 py-3 font-medium">Roles</th>
-                        <th class="px-4 py-3 font-medium">Permisos</th>
                         <th class="px-4 py-3 font-medium">Registro</th>
                         <th class="px-4 py-3 font-medium">Acciones</th>
                     </tr>
                 </thead>
                 <tbody>
                     <tr v-if="usuarios.data.length === 0">
-                        <td colspan="6" class="px-4 py-6 text-center text-muted-foreground">No se encontraron usuarios.</td>
+                        <td
+                            colspan="5"
+                            class="px-4 py-6 text-center text-muted-foreground"
+                        >
+                            No se encontraron usuarios.
+                        </td>
                     </tr>
                     <tr
                         v-for="u in usuarios.data"
@@ -212,9 +240,15 @@ function eliminarUsuario(u: Usuario) {
                     >
                         <td class="px-4 py-3 font-medium">
                             {{ u.name }}
-                            <span v-if="u.es_actual" class="ml-1 text-xs font-normal text-muted-foreground">(tú)</span>
+                            <span
+                                v-if="u.es_actual"
+                                class="ml-1 text-xs font-normal text-muted-foreground"
+                                >(tú)</span
+                            >
                         </td>
-                        <td class="px-4 py-3 text-muted-foreground">{{ u.email ?? '—' }}</td>
+                        <td class="px-4 py-3 text-muted-foreground">
+                            {{ u.email ?? '—' }}
+                        </td>
                         <td class="px-4 py-3">
                             <SelectorAsignacion
                                 titulo="Roles"
@@ -226,28 +260,32 @@ function eliminarUsuario(u: Usuario) {
                                 :hay-cambios="hayCambios(u)"
                                 :guardando="actualizandoRolesId === u.id"
                                 :error="erroresRoles[u.id]"
-                                :ayuda="u.es_actual ? 'No puedes quitarte el rol de administrador.' : undefined"
+                                :ayuda="
+                                    u.es_actual
+                                        ? 'No puedes quitarte el rol de administrador.'
+                                        : undefined
+                                "
                                 sin-asignar="Sin rol"
                                 sin-opciones="No hay roles configurados."
-                                @alternar="(rol, marcado) => alternarRol(u, rol, marcado)"
+                                @alternar="
+                                    (rol, marcado) =>
+                                        alternarRol(u, rol, marcado)
+                                "
                                 @guardar="guardarRoles(u)"
                                 @descartar="descartarRoles(u)"
                             />
                         </td>
-                        <td class="px-4 py-3">
-                            <SelectorAsignacion
-                                titulo="Permisos"
-                                :opciones="permisos"
-                                :actuales="u.permisos"
-                                :seleccionados="u.permisos"
-                                sin-asignar="Sin permisos"
-                                sin-opciones="No hay permisos configurados aún."
-                            />
+                        <td class="px-4 py-3 text-muted-foreground">
+                            {{ formatearFecha(u.created_at) }}
                         </td>
-                        <td class="px-4 py-3 text-muted-foreground">{{ formatearFecha(u.created_at) }}</td>
                         <td class="px-4 py-3">
                             <div class="flex gap-2">
-                                <Button type="button" size="sm" variant="outline" @click="usuarioDetalleId = u.id">
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    @click="usuarioDetalleId = u.id"
+                                >
                                     <Eye class="mr-1 h-4 w-4" />
                                     Ver
                                 </Button>
@@ -271,15 +309,29 @@ function eliminarUsuario(u: Usuario) {
                 v-if="usuarios.last_page > 1"
                 class="flex items-center justify-between gap-4 border-t border-sidebar-border/70 p-4 text-sm text-muted-foreground dark:border-sidebar-border"
             >
-                <span>Página {{ usuarios.current_page }} de {{ usuarios.last_page }} · {{ usuarios.total }} usuarios</span>
+                <span
+                    >Página {{ usuarios.current_page }} de
+                    {{ usuarios.last_page }} ·
+                    {{ usuarios.total }} usuarios</span
+                >
                 <div class="flex gap-2">
-                    <Button v-if="usuarios.prev_page_url" as-child size="sm" variant="outline">
+                    <Button
+                        v-if="usuarios.prev_page_url"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                    >
                         <Link :href="usuarios.prev_page_url" preserve-scroll>
                             <ChevronLeft class="h-4 w-4" />
                             Anterior
                         </Link>
                     </Button>
-                    <Button v-if="usuarios.next_page_url" as-child size="sm" variant="outline">
+                    <Button
+                        v-if="usuarios.next_page_url"
+                        as-child
+                        size="sm"
+                        variant="outline"
+                    >
                         <Link :href="usuarios.next_page_url" preserve-scroll>
                             Siguiente
                             <ChevronRight class="h-4 w-4" />

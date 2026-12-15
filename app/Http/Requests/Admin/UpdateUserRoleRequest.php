@@ -14,6 +14,9 @@ class UpdateUserRoleRequest extends FormRequest
         return true;
     }
 
+    /**
+     * @return array<string, array<int, mixed>>
+     */
     public function rules(): array
     {
         return [
@@ -38,6 +41,9 @@ class UpdateUserRoleRequest extends FormRequest
         ];
     }
 
+    /**
+     * @return array<int, callable(Validator): void>
+     */
     public function after(): array
     {
         return [
@@ -47,6 +53,10 @@ class UpdateUserRoleRequest extends FormRequest
                 }
 
                 $target = $this->route('user');
+
+                if (! $target instanceof User) {
+                    return;
+                }
 
                 if ($target->is($this->user())) {
                     $validator->errors()->add('roles', 'No puedes quitarte a ti mismo el rol de administrador.');

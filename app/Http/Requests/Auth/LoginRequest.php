@@ -19,6 +19,16 @@ class LoginRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (is_string($this->input('name'))) {
+            $this->merge(['name' => Str::lower($this->input('name'))]);
+        }
+    }
+
+    /**
+     * @return array<string, array<int, string>>
+     */
     public function rules(): array
     {
         return [
@@ -44,7 +54,6 @@ class LoginRequest extends FormRequest
             return 0;
         }
 
-        RateLimiter::clear($this->throttleKey());
         RateLimiter::hit($this->lockoutKey(), self::LOCKOUT_SECONDS);
 
         return self::LOCKOUT_SECONDS;

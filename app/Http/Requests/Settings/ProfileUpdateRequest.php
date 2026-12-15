@@ -16,8 +16,10 @@ class ProfileUpdateRequest extends FormRequest
      */
     protected function prepareForValidation(): void
     {
-        if (is_string($this->input('email'))) {
-            $this->merge(['email' => Str::lower($this->input('email'))]);
+        foreach (['name', 'email'] as $campo) {
+            if (is_string($this->input($campo))) {
+                $this->merge([$campo => Str::lower($this->input($campo))]);
+            }
         }
     }
 

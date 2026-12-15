@@ -77,7 +77,11 @@ watch(
                     :aria-label="`${titulo}: ${actuales.length ? actuales.map(etiqueta).join(', ') : sinAsignar}`"
                 >
                     <span class="flex min-w-0 flex-wrap items-center gap-1">
-                        <span v-if="actuales.length === 0" class="text-muted-foreground">{{ sinAsignar }}</span>
+                        <span
+                            v-if="actuales.length === 0"
+                            class="text-muted-foreground"
+                            >{{ sinAsignar }}</span
+                        >
                         <span
                             v-for="valor in visibles"
                             :key="valor"
@@ -85,9 +89,15 @@ watch(
                         >
                             {{ etiqueta(valor) }}
                         </span>
-                        <span v-if="restantes > 0" class="text-xs text-muted-foreground">+{{ restantes }}</span>
+                        <span
+                            v-if="restantes > 0"
+                            class="text-xs text-muted-foreground"
+                            >+{{ restantes }}</span
+                        >
                     </span>
-                    <ChevronDown class="h-4 w-4 shrink-0 text-muted-foreground" />
+                    <ChevronDown
+                        class="h-4 w-4 shrink-0 text-muted-foreground"
+                    />
                 </Button>
             </DropdownMenuTrigger>
 
@@ -95,7 +105,10 @@ watch(
                 <DropdownMenuLabel>{{ titulo }}</DropdownMenuLabel>
                 <DropdownMenuSeparator />
 
-                <p v-if="opciones.length === 0" class="px-2 py-4 text-center text-sm text-muted-foreground">
+                <p
+                    v-if="opciones.length === 0"
+                    class="px-2 py-4 text-center text-sm text-muted-foreground"
+                >
                     {{ sinOpciones }}
                 </p>
 
@@ -106,17 +119,30 @@ watch(
                         :model-value="seleccionados.includes(valor)"
                         :disabled="bloqueado(valor) || guardando"
                         @select.prevent
-                        @update:model-value="(marcado) => emit('alternar', valor, marcado === true)"
+                        @update:model-value="
+                            (marcado) =>
+                                emit('alternar', valor, marcado === true)
+                        "
                     >
                         {{ etiqueta(valor) }}
                     </DropdownMenuCheckboxItem>
 
-                    <p v-if="ayuda" class="px-2 pt-1 text-xs text-muted-foreground">{{ ayuda }}</p>
+                    <p
+                        v-if="ayuda"
+                        class="px-2 pt-1 text-xs text-muted-foreground"
+                    >
+                        {{ ayuda }}
+                    </p>
                     <InputError class="px-2 pt-1" :message="error" />
 
                     <DropdownMenuSeparator />
                     <div class="flex justify-end p-1">
-                        <Button type="button" size="sm" :disabled="!hayCambios || guardando" @click="emit('guardar')">
+                        <Button
+                            type="button"
+                            size="sm"
+                            :disabled="!hayCambios || guardando"
+                            @click="emit('guardar')"
+                        >
                             <Save class="mr-1 h-4 w-4" />
                             {{ guardando ? 'Guardando...' : 'Guardar' }}
                         </Button>

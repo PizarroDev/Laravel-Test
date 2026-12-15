@@ -41,7 +41,11 @@ onBeforeUnmount(() => {
     }
 });
 
-const preview = computed(() => previewNueva.value ?? (props.form.remove_image ? null : (props.imagenActual ?? null)));
+const preview = computed(
+    () =>
+        previewNueva.value ??
+        (props.form.remove_image ? null : (props.imagenActual ?? null)),
+);
 
 function seleccionarImagen(evento: Event) {
     const input = evento.target as HTMLInputElement;
@@ -61,7 +65,10 @@ function seleccionarImagen(evento: Event) {
     }
 
     if (archivo.size > TAMANO_MAXIMO) {
-        props.form.setError('image', 'La imagen no debe pesar más de 1024 KB (1 MB).');
+        props.form.setError(
+            'image',
+            'La imagen no debe pesar más de 1024 KB (1 MB).',
+        );
 
         return;
     }
@@ -97,7 +104,9 @@ function quitarImagen() {
         />
         <div class="flex justify-between gap-2">
             <InputError :message="form.errors.nombre" />
-            <span class="ml-auto shrink-0 text-xs text-muted-foreground">{{ form.nombre.length }}/50</span>
+            <span class="ml-auto shrink-0 text-xs text-muted-foreground"
+                >{{ form.nombre.length }}/50</span
+            >
         </div>
     </div>
 
@@ -115,12 +124,19 @@ function quitarImagen() {
         ></textarea>
         <div class="flex justify-between gap-2">
             <InputError :message="form.errors.descripcion" />
-            <span class="ml-auto shrink-0 text-xs text-muted-foreground">{{ form.descripcion.length }}/100</span>
+            <span class="ml-auto shrink-0 text-xs text-muted-foreground"
+                >{{ form.descripcion.length }}/100</span
+            >
         </div>
     </div>
 
     <div class="grid gap-2">
-        <Label :for="`${idPrefix}-image`">Imagen <span class="font-normal text-muted-foreground">(opcional)</span></Label>
+        <Label :for="`${idPrefix}-image`"
+            >Imagen
+            <span class="font-normal text-muted-foreground"
+                >(opcional)</span
+            ></Label
+        >
 
         <div v-if="preview" class="relative w-fit">
             <img
@@ -143,11 +159,17 @@ function quitarImagen() {
         <label
             :for="`${idPrefix}-image`"
             :aria-invalid="!!form.errors.image"
-            class="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-input px-3 py-3 text-sm text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 aria-invalid:border-destructive dark:bg-input/30"
+            class="flex cursor-pointer items-center gap-3 rounded-md border border-dashed border-input px-3 py-3 text-sm text-muted-foreground transition-colors focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 hover:bg-accent hover:text-accent-foreground aria-invalid:border-destructive dark:bg-input/30"
         >
             <ImagePlus class="size-5 shrink-0" />
             <span class="min-w-0 flex-1 truncate">
-                {{ form.image ? form.image.name : preview ? 'Cambiar imagen' : 'Seleccionar imagen' }}
+                {{
+                    form.image
+                        ? form.image.name
+                        : preview
+                          ? 'Cambiar imagen'
+                          : 'Seleccionar imagen'
+                }}
             </span>
             <span class="shrink-0 text-xs">Máx. 1024 KB / 1 MB</span>
             <input

@@ -7,15 +7,17 @@ use App\Http\Requests\Auth\LoginRequest;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\View\View;
 use Inertia\Inertia;
+use Inertia\Response as InertiaResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class LoginController extends Controller
 {
-    public function create(): View
+    public function create(Request $request): InertiaResponse
     {
-        return view('auth.login');
+        return Inertia::render('auth/Login', [
+            'lockoutSeconds' => (int) $request->session()->get('lockout_seconds'),
+        ]);
     }
 
     public function store(LoginRequest $request): RedirectResponse

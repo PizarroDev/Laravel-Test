@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Jobs\EliminarImagenes;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
@@ -13,6 +14,8 @@ use Illuminate\Support\Carbon;
 use Laravel\Fortify\Contracts\PasskeyUser;
 use Laravel\Fortify\PasskeyAuthenticatable;
 use Laravel\Fortify\TwoFactorAuthenticatable;
+use Spatie\Activitylog\Models\Concerns\LogsActivity;
+use Spatie\Activitylog\Support\LogOptions;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -33,11 +36,18 @@ use Spatie\Permission\Traits\HasRoles;
 class User extends Authenticatable implements PasskeyUser
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, HasRoles, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+    use HasFactory, HasRoles, LogsActivity, Notifiable, PasskeyAuthenticatable, TwoFactorAuthenticatable;
+
+    /** @var array<int, string> */
+    private array $imagenesPorEliminar = [];
 
     protected static function booted(): void
     {
-        static::deleting(fn (User $user) => $user->posts()->whereNotNull('image_path')->get()->each->eliminarImagen());
+        static::deleting(function (User $user) {
+            $user->imagenesPorEliminar = $user->posts->pluck('image_path')->filter()->values()->all();
+            $user->posts->each->delete();
+        });
+        static::deleted(fn (User $user) => EliminarImagenes::dispatchIf($user->imagenesPorEliminar !== [], $user->imagenesPorEliminar));
     }
 
     /**
@@ -54,6 +64,15 @@ class User extends Authenticatable implements PasskeyUser
         ];
     }
 
+    public function getActivitylogOptions(): LogOptions
+    {
+        // Nunca la contraseña ni los secretos de 2FA.
+        return LogOptions::defaults()->logOnly(['name', 'email'])->logOnlyDirty()->dontLogEmptyChanges();
+    }
+
+    /**
+     * @return HasMany<Post, $this>
+     */
     public function posts(): HasMany
     {
         return $this->hasMany(Post::class);

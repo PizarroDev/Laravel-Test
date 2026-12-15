@@ -1,6 +1,13 @@
 <script setup lang="ts">
 import { X } from '@lucide/vue';
-import { DialogClose, DialogContent, DialogOverlay, DialogPortal, DialogRoot, DialogTitle } from 'reka-ui';
+import {
+    DialogClose,
+    DialogContent,
+    DialogOverlay,
+    DialogPortal,
+    DialogRoot,
+    DialogTitle,
+} from 'reka-ui';
 import { ref } from 'vue';
 
 defineProps<{
@@ -37,7 +44,11 @@ const abierto = ref(false);
                 @click.self="abierto = false"
             >
                 <DialogTitle class="sr-only">{{ alt }}</DialogTitle>
-                <img :src="src" :alt="alt" class="max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl" />
+                <img
+                    :src="src"
+                    :alt="alt"
+                    class="max-h-[85vh] max-w-[90vw] rounded-lg object-contain shadow-2xl"
+                />
                 <DialogClose
                     class="absolute top-4 right-4 inline-flex items-center gap-1.5 rounded-md bg-white/10 px-3 py-2 text-sm font-medium text-white transition-colors hover:bg-white/20 focus-visible:ring-[3px] focus-visible:ring-white/50 focus-visible:outline-none"
                 >

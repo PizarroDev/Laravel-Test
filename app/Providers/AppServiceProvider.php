@@ -32,16 +32,12 @@ class AppServiceProvider extends ServiceProvider
 
     protected function configureGates(): void
     {
-        Gate::define('view-post', fn (User $user, Post $post): bool => $user->id === $post->user_id);
         Gate::define('update-post', fn (User $user, Post $post): bool => $user->id === $post->user_id);
         Gate::define('delete-post', fn (User $user, Post $post): bool => $user->id === $post->user_id);
         Gate::define('admin', fn (User $user): bool => $user->isAdmin());
         Gate::define('delete-user', fn (User $user, User $target): bool => $user->isAdmin() && $user->id !== $target->id);
     }
 
-    /**
-     * Configure default behaviors for production-ready applications.
-     */
     protected function configureDefaults(): void
     {
         Date::use(CarbonImmutable::class);

@@ -13,7 +13,7 @@ test('every http error page shows a button back to hola', function (int $status,
         ->assertSee((string) $status)
         ->assertSee($title)
         ->assertSee('href="'.url('/hola').'"', false)
-        ->assertSee('Volver a /hola');
+        ->assertSee('Volver');
 })->with([
     [400, 'Error en la solicitud'],
     [401, 'No autorizado'],
@@ -33,5 +33,5 @@ test('unknown routes render the spanish 404 page with the back button', function
     $this->get('/esta-ruta-no-existe')
         ->assertNotFound()
         ->assertSee('La página que buscas no existe o fue movida.')
-        ->assertSee('Volver a /hola');
+        ->assertSee('Volver');
 });

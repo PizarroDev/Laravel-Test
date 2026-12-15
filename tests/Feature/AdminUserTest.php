@@ -1,8 +1,10 @@
 <?php
 
+use App\Jobs\EliminarImagenes;
 use App\Models\Post;
 use App\Models\User;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
 test('el admin ve la lista de usuarios en el dashboard', function () {
@@ -22,20 +24,6 @@ test('el admin ve la lista de usuarios en el dashboard', function () {
             ->where('usuarios.data.1.id', $otro->id)
             ->where('usuarios.data.1.puede_eliminar', true)
             ->where('roles', ['admin', 'user'])
-        );
-});
-
-test('el dashboard del admin incluye los permisos directos de cada usuario', function () {
-    $admin = User::factory()->create()->assignRole('admin');
-    $otro = User::factory()->create()->assignRole('user');
-    $otro->givePermissionTo('crear posts');
-
-    $this->actingAs($admin)
-        ->get(route('dashboard'))
-        ->assertInertia(fn (Assert $page) => $page
-            ->where('permisos', [])
-            ->where('usuarios.data.0.permisos', [])
-            ->where('usuarios.data.1.permisos', ['crear posts'])
         );
 });
 
@@ -72,13 +60,11 @@ test('el admin ve los datos de una cuenta con su cantidad de posts', function ()
     Post::factory()->count(3)->for($otro)->create();
 
     $this->actingAs($admin)
-        ->get(route('admin.users.show', $otro))
+        ->getJson(route('admin.users.show', $otro))
         ->assertOk()
-        ->assertInertia(fn (Assert $page) => $page
-            ->component('admin/users/Show')
-            ->where('cuenta.name', $otro->name)
-            ->where('cuenta.posts_count', 3)
-        );
+        ->assertJsonPath('name', $otro->name)
+        ->assertJsonPath('posts_count', 3)
+        ->assertJsonCount(3, 'posts');
 });
 
 test('el admin elimina un usuario junto con sus posts', function () {
@@ -89,7 +75,7 @@ test('el admin elimina un usuario junto con sus posts', function () {
     $this->actingAs($admin)
         ->delete(route('admin.users.destroy', $otro))
         ->assertRedirect(route('dashboard'))
-        ->assertSessionHas('success');
+        ->assertInertiaFlash('toast.type', 'success');
 
     $this->assertModelMissing($otro);
     $this->assertModelMissing($post);
@@ -162,7 +148,7 @@ test('el admin asigna varios roles a un usuario', function () {
         ->from(route('dashboard'))
         ->patch(route('admin.users.roles.update', $otro), ['roles' => ['user', 'admin']])
         ->assertRedirect(route('dashboard'))
-        ->assertSessionHas('success');
+        ->assertInertiaFlash('toast.type', 'success');
 
     expect($otro->fresh()->getRoleNames()->sort()->values()->all())->toBe(['admin', 'user']);
 });
@@ -275,4 +261,27 @@ test('solo admin no puede entrar a la pestaña de posts', function () {
 
 test('invitados no pueden entrar a la pestaña de posts', function () {
     $this->get(route('dashboard.posts'))->assertRedirect(route('login'));
+});
+
+test('al eliminar un usuario sus imágenes se borran en una cola, después del borrado', function () {
+    Queue::fake();
+    $admin = User::factory()->create()->assignRole('admin');
+    $otro = User::factory()->create()->assignRole('user');
+    Post::factory()->for($otro)->create(['image_path' => 'posts/a.jpg']);
+    Post::factory()->for($otro)->create(['image_path' => null]);
+
+    $this->actingAs($admin)->delete(route('admin.users.destroy', $otro));
+
+    $this->assertModelMissing($otro);
+    Queue::assertPushed(EliminarImagenes::class, fn (EliminarImagenes $job) => $job->rutas === ['posts/a.jpg']);
+});
+
+test('eliminar un usuario sin imágenes no encola nada', function () {
+    Queue::fake();
+    $admin = User::factory()->create()->assignRole('admin');
+    $otro = User::factory()->create()->assignRole('user');
+
+    $this->actingAs($admin)->delete(route('admin.users.destroy', $otro));
+
+    Queue::assertNothingPushed();
 });

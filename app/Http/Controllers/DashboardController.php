@@ -17,13 +17,12 @@ class DashboardController extends Controller
         $buscar = trim((string) $request->query('buscar', ''));
 
         return Inertia::render('Dashboard', [
-            'posts' => $esAdmin ? [] : $request->user()->posts()->latest('id')->get(['id', 'nombre', 'descripcion', 'image_path', 'created_at']),
+            'posts' => $esAdmin ? [] : $request->user()->posts()->paraPanel()->get(),
             'esAdmin' => $esAdmin,
             'buscar' => $buscar,
             'roles' => $esAdmin ? Role::where('guard_name', 'web')->orderBy('name')->pluck('name') : [],
-            'permisos' => [],
             'usuarios' => $esAdmin
-                ? User::with(['roles:id,name', 'permissions:id,name'])
+                ? User::with('roles:id,name')
                     ->when($buscar !== '', fn ($query) => $query->where(fn ($query) => $query
                         ->where('name', 'like', "%{$buscar}%")
                         ->orWhere('email', 'like', "%{$buscar}%")))
@@ -35,7 +34,6 @@ class DashboardController extends Controller
                         'name' => $u->name,
                         'email' => $u->email,
                         'roles' => $u->roles->pluck('name'),
-                        'permisos' => $u->permissions->pluck('name'),
                         'created_at' => $u->created_at,
                         'es_actual' => $u->is($request->user()),
                         'puede_eliminar' => Gate::allows('delete-user', $u),

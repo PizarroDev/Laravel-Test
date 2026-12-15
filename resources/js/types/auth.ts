@@ -10,7 +10,7 @@ export type User = {
     [key: string]: unknown;
 };
 
-export type Permiso = 'crear posts' | 'editar posts' | 'eliminar posts' | 'ver usuarios';
+export type Permiso = 'crear posts' | 'editar posts' | 'eliminar posts';
 
 export type Auth = {
     user: User;

@@ -13,13 +13,13 @@ class RoleSeeder extends Seeder
     {
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        foreach (['crear posts', 'editar posts', 'eliminar posts', 'ver usuarios'] as $permiso) {
+        foreach (['crear posts', 'editar posts', 'eliminar posts'] as $permiso) {
             Permission::findOrCreate($permiso);
         }
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
 
-        Role::findOrCreate('admin')->syncPermissions(['ver usuarios']);
+        Role::findOrCreate('admin')->syncPermissions([]);
         Role::findOrCreate('user')->syncPermissions(['crear posts', 'editar posts', 'eliminar posts']);
     }
 }

@@ -29,7 +29,7 @@ Route::middleware('auth')->group(function () {
 Route::middleware('auth')->prefix('admin')->name('admin.')->group(function () {
     Route::get('users/{user}', [AdminUserController::class, 'show'])->name('users.show')->can('admin');
     Route::patch('users/{user}/roles', [AdminUserController::class, 'updateRole'])->name('users.roles.update')->can('admin');
-    Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy')->can('delete-user', 'user');
+    Route::delete('users/{user}', [AdminUserController::class, 'destroy'])->name('users.destroy')->can('delete-user', 'user')->middleware('throttle:6,1');
 });
 
 require __DIR__.'/settings.php';

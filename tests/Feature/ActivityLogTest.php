@@ -38,7 +38,7 @@ test('al eliminar un usuario el borrado de cada post queda registrado', function
     $user = User::factory()->create()->assignRole('user');
     $posts = Post::factory()->count(2)->for($user)->create();
 
-    $this->actingAs($admin)->delete(route('admin.users.destroy', $user));
+    $this->actingAs($admin)->delete(route('admin.users.destroy', $user), ['password' => 'password']);
 
     $borrados = Activity::where('subject_type', (new Post)->getMorphClass())
         ->where('event', 'deleted')

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Head, Link, router, usePage } from '@inertiajs/vue3';
+import { Form, Head, Link, router, usePage } from "@inertiajs/vue3";
 import {
     ChevronLeft,
     ChevronRight,
@@ -7,25 +7,37 @@ import {
     LogOut,
     Search,
     Trash2,
-} from '@lucide/vue';
-import { computed, ref, watch } from 'vue';
+} from "@lucide/vue";
+import { computed, ref, watch } from "vue";
 import {
     destroy as destroyUser,
     updateRole,
-} from '@/actions/App/Http/Controllers/Admin/UserController';
-import MisPosts from '@/components/MisPosts.vue';
-import SelectorAsignacion from '@/components/SelectorAsignacion.vue';
-import UsuarioDetalleModal from '@/components/UsuarioDetalleModal.vue';
-import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import { dashboard, logout } from '@/routes';
-import type { Post } from '@/types';
+} from "@/actions/App/Http/Controllers/Admin/UserController";
+import InputError from "@/components/InputError.vue";
+import MisPosts from "@/components/MisPosts.vue";
+import PasswordInput from "@/components/PasswordInput.vue";
+import SelectorAsignacion from "@/components/SelectorAsignacion.vue";
+import UsuarioDetalleModal from "@/components/UsuarioDetalleModal.vue";
+import { Button } from "@/components/ui/button";
+import {
+    Dialog,
+    DialogClose,
+    DialogContent,
+    DialogDescription,
+    DialogFooter,
+    DialogHeader,
+    DialogTitle,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { dashboard, logout } from "@/routes";
+import type { Post } from "@/types";
 
 defineOptions({
     layout: {
         breadcrumbs: [
             {
-                title: 'Panel',
+                title: "Panel",
                 href: dashboard(),
             },
         ],
@@ -63,12 +75,12 @@ const page = usePage();
 const user = computed(() => page.props.auth.user);
 
 function formatearFecha(fecha: string) {
-    return new Date(fecha).toLocaleDateString('es');
+    return new Date(fecha).toLocaleDateString("es");
 }
 
 const nombresRoles: Record<string, string> = {
-    admin: 'Administrador',
-    user: 'Usuario',
+    admin: "Administrador",
+    user: "Usuario",
 };
 
 function nombreRol(rol: string) {
@@ -85,7 +97,7 @@ watch(busqueda, (valor) => {
             dashboard.url(),
             valor.trim() ? { buscar: valor.trim() } : {},
             {
-                only: ['usuarios', 'buscar'],
+                only: ["usuarios", "buscar"],
                 preserveState: true,
                 preserveScroll: true,
                 replace: true,
@@ -109,7 +121,7 @@ function rolBloqueado(u: Usuario, rol: string) {
         return false;
     }
 
-    return seleccionados.length === 1 || (u.es_actual && rol === 'admin');
+    return seleccionados.length === 1 || (u.es_actual && rol === "admin");
 }
 
 function alternarRol(u: Usuario, rol: string, marcado: boolean) {
@@ -151,7 +163,7 @@ function guardarRoles(u: Usuario) {
                 erroresRoles.value[u.id] =
                     errores.roles ??
                     Object.values(errores)[0] ??
-                    'No se pudieron actualizar los roles.';
+                    "No se pudieron actualizar los roles.";
             },
         },
     );
@@ -159,19 +171,7 @@ function guardarRoles(u: Usuario) {
 
 const usuarioDetalleId = ref<number | null>(null);
 
-const eliminandoUsuarioId = ref<number | null>(null);
-
-function eliminarUsuario(u: Usuario) {
-    if (!confirm('¿Seguro que quieres eliminar este usuario?')) {
-        return;
-    }
-
-    router.delete(destroyUser.url(u.id), {
-        preserveScroll: true,
-        onStart: () => (eliminandoUsuarioId.value = u.id),
-        onFinish: () => (eliminandoUsuarioId.value = null),
-    });
-}
+const usuarioAEliminar = ref<Usuario | null>(null);
 </script>
 
 <template>
@@ -247,7 +247,7 @@ function eliminarUsuario(u: Usuario) {
                             >
                         </td>
                         <td class="px-4 py-3 text-muted-foreground">
-                            {{ u.email ?? '—' }}
+                            {{ u.email ?? "—" }}
                         </td>
                         <td class="px-4 py-3">
                             <SelectorAsignacion
@@ -294,8 +294,7 @@ function eliminarUsuario(u: Usuario) {
                                     type="button"
                                     size="sm"
                                     variant="destructive"
-                                    :disabled="eliminandoUsuarioId === u.id"
-                                    @click="eliminarUsuario(u)"
+                                    @click="usuarioAEliminar = u"
                                 >
                                     <Trash2 class="mr-1 h-4 w-4" />
                                     Eliminar
@@ -347,6 +346,62 @@ function eliminarUsuario(u: Usuario) {
             :etiqueta-rol="nombreRol"
             @cerrar="usuarioDetalleId = null"
         />
+
+        <Dialog
+            :open="usuarioAEliminar !== null"
+            @update:open="(abierto) => !abierto && (usuarioAEliminar = null)"
+        >
+            <DialogContent v-if="usuarioAEliminar">
+                <Form
+                    v-bind="destroyUser.form(usuarioAEliminar.id)"
+                    :options="{ preserveScroll: true }"
+                    @success="usuarioAEliminar = null"
+                    class="space-y-6"
+                    v-slot="{ errors, processing }"
+                >
+                    <DialogHeader class="space-y-3">
+                        <DialogTitle
+                            >¿Eliminar a
+                            {{ usuarioAEliminar.name }}?</DialogTitle
+                        >
+                        <DialogDescription>
+                            Se eliminarán el usuario y todos sus posts. Esta
+                            acción no se puede deshacer. Ingresa tu contraseña
+                            de administrador para confirmar.
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    <div class="grid gap-2">
+                        <Label for="admin-password" class="sr-only"
+                            >Contraseña</Label
+                        >
+                        <PasswordInput
+                            id="admin-password"
+                            name="password"
+                            placeholder="Contraseña"
+                            autocomplete="current-password"
+                            autofocus
+                        />
+                        <InputError :message="errors.password" />
+                    </div>
+
+                    <DialogFooter class="gap-2">
+                        <DialogClose as-child>
+                            <Button type="button" variant="secondary"
+                                >Cancelar</Button
+                            >
+                        </DialogClose>
+                        <Button
+                            type="submit"
+                            variant="destructive"
+                            :disabled="processing"
+                        >
+                            Eliminar usuario
+                        </Button>
+                    </DialogFooter>
+                </Form>
+            </DialogContent>
+        </Dialog>
 
         <MisPosts v-if="!esAdmin" :posts="posts" />
     </div>

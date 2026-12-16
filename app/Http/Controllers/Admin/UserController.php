@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\UpdateUserRoleRequest;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 
@@ -45,8 +46,10 @@ class UserController extends Controller
         return back();
     }
 
-    public function destroy(User $user): RedirectResponse
+    public function destroy(Request $request, User $user): RedirectResponse
     {
+        $request->validate(['password' => ['required', 'string', 'current_password']]);
+
         DB::transaction(fn () => $user->delete());
 
         Inertia::flash('toast', ['type' => 'success', 'message' => "Usuario {$user->name} eliminado."]);

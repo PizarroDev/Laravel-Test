@@ -73,7 +73,7 @@ test('el admin elimina un usuario junto con sus posts', function () {
     $post = Post::factory()->for($otro)->create();
 
     $this->actingAs($admin)
-        ->delete(route('admin.users.destroy', $otro))
+        ->delete(route('admin.users.destroy', $otro), ['password' => 'password'])
         ->assertRedirect(route('dashboard'))
         ->assertInertiaFlash('toast.type', 'success');
 
@@ -81,11 +81,27 @@ test('el admin elimina un usuario junto con sus posts', function () {
     $this->assertModelMissing($post);
 });
 
+test('el admin necesita su contraseña para eliminar un usuario', function () {
+    $admin = User::factory()->create()->assignRole('admin');
+    $otro = User::factory()->create()->assignRole('user');
+
+    $this->actingAs($admin)
+        ->from(route('dashboard'))
+        ->delete(route('admin.users.destroy', $otro), ['password' => 'incorrecta'])
+        ->assertSessionHasErrors('password');
+
+    $this->actingAs($admin)
+        ->delete(route('admin.users.destroy', $otro))
+        ->assertSessionHasErrors('password');
+
+    $this->assertModelExists($otro);
+});
+
 test('el admin no puede eliminarse a sí mismo', function () {
     $admin = User::factory()->create()->assignRole('admin');
 
     $this->actingAs($admin)
-        ->delete(route('admin.users.destroy', $admin))
+        ->delete(route('admin.users.destroy', $admin), ['password' => 'password'])
         ->assertForbidden();
 
     $this->assertModelExists($admin);
@@ -96,7 +112,7 @@ test('un usuario normal recibe 403 en las rutas de admin', function () {
     $otro = User::factory()->create()->assignRole('user');
 
     $this->actingAs($user)->get(route('admin.users.show', $otro))->assertForbidden();
-    $this->actingAs($user)->delete(route('admin.users.destroy', $otro))->assertForbidden();
+    $this->actingAs($user)->delete(route('admin.users.destroy', $otro), ['password' => 'password'])->assertForbidden();
 
     $this->assertModelExists($otro);
 });
@@ -270,7 +286,7 @@ test('al eliminar un usuario sus imágenes se borran en una cola, después del b
     Post::factory()->for($otro)->create(['image_path' => 'posts/a.jpg']);
     Post::factory()->for($otro)->create(['image_path' => null]);
 
-    $this->actingAs($admin)->delete(route('admin.users.destroy', $otro));
+    $this->actingAs($admin)->delete(route('admin.users.destroy', $otro), ['password' => 'password']);
 
     $this->assertModelMissing($otro);
     Queue::assertPushed(EliminarImagenes::class, fn (EliminarImagenes $job) => $job->rutas === ['posts/a.jpg']);
@@ -281,7 +297,7 @@ test('eliminar un usuario sin imágenes no encola nada', function () {
     $admin = User::factory()->create()->assignRole('admin');
     $otro = User::factory()->create()->assignRole('user');
 
-    $this->actingAs($admin)->delete(route('admin.users.destroy', $otro));
+    $this->actingAs($admin)->delete(route('admin.users.destroy', $otro), ['password' => 'password']);
 
     Queue::assertNothingPushed();
 });
